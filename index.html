@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>City of Vancouver Financial Dashboard</title>
+<meta name="description" content="Interactive financial dashboard for the City of Vancouver featuring 15 years of revenue, expenses, debt, taxation, and capital plan data from Annual Financial Reports and the Open Data Portal.">
+<meta property="og:title" content="City of Vancouver Financial Dashboard">
+<meta property="og:description" content="Interactive charts and data tables covering 2011-2026 financial data from City of Vancouver Annual Financial Reports and Budget documents.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<!-- Chart.js core -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<!-- Chart.js plugins -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+<!-- Data -->
+<script src="data.js"></script>
+<script src="capital_data.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e4e4e7;
+    --muted: #9ca3af;
+    --accent: #3b82f6;
+    --accent2: #8b5cf6;
+    --green: #10b981;
+    --red: #ef4444;
+    --orange: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #0f1117 100%);
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .header p { color: var(--muted); font-size: 0.9rem; }
+  .nav {
+    display: flex;
+    gap: 0.5rem;
+    padding: 1rem 2rem;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .nav button {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .nav button:hover { border-color: var(--accent); color: var(--text); }
+  .nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .grid { display: grid; gap: 1.5rem; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .card h3 {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+  .card canvas { max-height: 350px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+  .kpi .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; margin: 0.25rem 0; }
+  .kpi .change { font-size: 0.8rem; }
+  .kpi .change.up { color: var(--green); }
+  .kpi .change.down { color: var(--red); }
+  .full-width { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 0.6rem 0.8rem; text-align: right; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; }
+  td:first-child, th:first-child { text-align: left; }
+  tr:hover { background: rgba(59, 130, 246, 0.05); }
+  .footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+  @media (max-width: 768px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .header { padding: 1rem; }
+    .container { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>City of Vancouver Financial Dashboard</h1>
+  <p>Annual Financial Reports 2011&ndash;2024 + 2026 Budget Forecast &middot; All amounts in CAD $000s unless noted</p>
+</div>
+
+<div class="nav" id="nav">
+  <button class="active" data-section="overview">Overview</button>
+  <button data-section="revenue">Revenue</button>
+  <button data-section="expenses">Expenses</button>
+  <button data-section="budget">Budget vs Actual</button>
+  <button data-section="balance">Balance Sheet</button>
+  <button data-section="debt">Debt &amp; Reserves</button>
+  <button data-section="taxation">Taxation</button>
+  <button data-section="capital">Capital Plan</button>
+  <button data-section="tables">Data Tables</button>
+</div>
+
+<div class="container">
+
+  <!-- OVERVIEW -->
+  <div class="section active" id="sec-overview">
+    <div class="kpi-grid" id="kpis"></div>
+    <div class="grid grid-2">
+      <div class="card"><h3>Total Revenue vs Total Expenses</h3><canvas id="chart-rev-exp"></canvas></div>
+      <div class="card"><h3>Annual Surplus</h3><canvas id="chart-surplus"></canvas></div>
+      <div class="card"><h3>Revenue Composition (Latest Year)</h3><canvas id="chart-rev-pie"></canvas></div>
+      <div class="card"><h3>Expense by Department (Latest Year)</h3><canvas id="chart-exp-pie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- REVENUE -->
+  <div class="section" id="sec-revenue">
+    <div class="grid grid-2">
+      <div class="card full-width"><h3>Revenue by Source Over Time</h3><canvas id="chart-rev-stack"></canvas></div>
+      <div class="card"><h3>Property Taxes</h3><canvas id="chart-prop-tax"></canvas></div>
+      <div class="card"><h3>Utility Fees</h3><canvas id="chart-util-fees"></canvas></div>
+      <div class="card"><h3>Parking Revenue</h3><canvas id="chart-parking"></canvas></div>
+      <div class="card"><h3>Developer Contributions</h3><canvas id="chart-dev-contrib"></canvas></div>
+      <div class="card"><h3>Government Transfers</h3><canvas id="chart-gov-transfers"></canvas></div>
+      <div class="card"><h3>Investment Income</h3><canvas id="chart-invest-income"></canvas></div>
+    </div>
+  </div>
+
+  <!-- EXPENSES -->
+  <div class="section" id="sec-expenses">
+    <div class="grid grid-2">
+      <div class="card full-width"><h3>Expenses by Department Over Time</h3><canvas id="chart-exp-stack"></canvas></div>
+      <div class="card"><h3>Police Protection</h3><canvas id="chart-police"></canvas></div>
+      <div class="card"><h3>Fire Protection</h3><canvas id="chart-fire"></canvas></div>
+      <div class="card"><h3>Engineering</h3><canvas id="chart-engineering"></canvas></div>
+      <div class="card"><h3>Parks &amp; Recreation</h3><canvas id="chart-parks"></canvas></div>
+      <div class="card full-width"><h3>Expenses by Type (Object)</h3><canvas id="chart-exp-obj"></canvas></div>
+    </div>
+  </div>
+
+  <!-- BUDGET VS ACTUAL -->
+  <div class="section" id="sec-budget">
+    <div class="grid grid-2">
+      <div class="card full-width"><h3 id="bva-rev-title">Budget vs Actual Revenue</h3><canvas id="chart-bva-rev"></canvas></div>
+      <div class="card full-width"><h3 id="bva-exp-title">Budget vs Actual Expenses by Department</h3><canvas id="chart-bva-exp"></canvas></div>
+    </div>
+  </div>
+
+  <!-- BALANCE SHEET -->
+  <div class="section" id="sec-balance">
+    <div class="grid grid-2">
+      <div class="card"><h3>Accumulated Surplus</h3><canvas id="chart-acc-surplus"></canvas></div>
+      <div class="card"><h3>Tangible Capital Assets</h3><canvas id="chart-tca"></canvas></div>
+      <div class="card"><h3>Financial Assets Composition</h3><canvas id="chart-fin-assets"></canvas></div>
+      <div class="card"><h3>Liabilities Composition</h3><canvas id="chart-liabilities"></canvas></div>
+      <div class="card"><h3>Net Financial Assets</h3><canvas id="chart-nfa"></canvas></div>
+      <div class="card"><h3>Capital Additions</h3><canvas id="chart-cap-add"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DEBT & RESERVES -->
+  <div class="section" id="sec-debt">
+    <div class="grid grid-2">
+      <div class="card"><h3>Debenture Debt Outstanding</h3><canvas id="chart-deb-debt"></canvas></div>
+      <div class="card"><h3>Debt Per Capita</h3><canvas id="chart-debt-pc"></canvas></div>
+      <div class="card"><h3>Net Externally Held Debt</h3><canvas id="chart-net-ext-debt"></canvas></div>
+      <div class="card"><h3>Population</h3><canvas id="chart-pop"></canvas></div>
+      <div class="card full-width"><h3>Reserves Breakdown</h3><canvas id="chart-reserves"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAXATION -->
+  <div class="section" id="sec-taxation">
+    <div class="grid grid-2">
+      <div class="card"><h3>Residential Tax Rate (per $1,000)</h3><canvas id="chart-res-rate"></canvas></div>
+      <div class="card"><h3>Business Tax Rate (per $1,000)</h3><canvas id="chart-biz-rate"></canvas></div>
+      <div class="card"><h3>Total Property Assessment ($000s)</h3><canvas id="chart-assessment"></canvas></div>
+      <div class="card"><h3>Business Share of Tax Revenue (%)</h3><canvas id="chart-biz-share"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CAPITAL PLAN -->
+  <div class="section" id="sec-capital">
+    <div class="kpi-grid" id="capital-kpis"></div>
+    <div class="grid grid-2">
+      <div class="card"><h3>2023-2026 Capital Plan by Service Category (Revised)</h3><canvas id="chart-cap-plan-cat"></canvas></div>
+      <div class="card"><h3>Original vs Revised Capital Plan (2023-2026)</h3><canvas id="chart-cap-orig-rev"></canvas></div>
+      <div class="card full-width"><h3>Capital Plan Annual Allocations (2023-2026)</h3><canvas id="chart-cap-annual-alloc"></canvas></div>
+      <div class="card full-width"><h3>Annual Capital Expenditure by Service Category</h3><canvas id="chart-cap-expenditure"></canvas></div>
+    </div>
+    <div class="card" style="margin-top:1.5rem">
+      <h3>Capital Plan Projects (2023-2026, sorted by revised plan amount)</h3>
+      <div style="overflow-x:auto" id="table-capital-projects"></div>
+    </div>
+  </div>
+
+  <!-- DATA TABLES -->
+  <div class="section" id="sec-tables">
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3>Revenue by Source ($000s)</h3>
+      <div style="overflow-x:auto" id="table-revenue"></div>
+    </div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3>Expenses by Department ($000s)</h3>
+      <div style="overflow-x:auto" id="table-expenses"></div>
+    </div>
+    <div class="card">
+      <h3>Financial Position ($000s)</h3>
+      <div style="overflow-x:auto" id="table-position"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div style="margin-bottom:0.5rem">
+    <strong>City of Vancouver Financial Dashboard</strong>
+  </div>
+  Source: City of Vancouver Annual Financial Reports (2011&ndash;2024), 2026 Budget &amp;
+  <a href="https://opendata.vancouver.ca" target="_blank" rel="noopener" style="color:var(--accent)">Open Data Portal API</a><br>
+  Financial amounts in CAD $000s &middot; Capital Plan amounts in actual CAD &middot; Five-year review data is unaudited<br>
+  <span style="color:#f59e0b">*</span> = Budget/Forecast &middot;
+  Built by the <a href="https://www.boardoftrade.com" target="_blank" rel="noopener" style="color:var(--accent)">Greater Vancouver Board of Trade</a>
+</div>
+
+<script>
+// ─── Register Chart.js Plugins ───
+// Datalabels: disabled globally, enabled per-chart as needed
+Chart.register(ChartDataLabels);
+Chart.defaults.set('plugins.datalabels', { display: false });
+
+// ─── Helpers ───
+const COLORS = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1','#14b8a6','#e11d48'];
+const LABEL_MAP = {
+  property_taxes: 'Property Taxes', utility_fees: 'Utility Fees', program_fees: 'Program Fees',
+  license_development_fees: 'License & Dev Fees', parking: 'Parking', government_transfers: 'Gov Transfers',
+  cost_recoveries_donations: 'Cost Recoveries & Donations', investment_income: 'Investment Income',
+  rental_lease_other: 'Rental, Lease & Other', bylaw_fines: 'Bylaw Fines',
+  developer_contributions: 'Developer Contributions', annual_surplus: 'Annual Surplus',
+  utilities: 'Utilities', general_government: 'General Government', police_protection: 'Police',
+  fire_protection: 'Fire', engineering: 'Engineering', planning_development: 'Planning & Dev',
+  parks_recreation: 'Parks & Recreation', arts_culture_community: 'Arts, Culture & Community',
+  library: 'Library',
+  wages_salaries_benefits: 'Wages & Benefits', contract_services: 'Contract Services',
+  supplies_material_equipment: 'Supplies & Equipment', debt_charges: 'Debt Charges',
+  amortization: 'Amortization',
+  cash_and_equivalents: 'Cash', investments: 'Investments', accounts_receivables: 'Receivables',
+  accounts_payable: 'Accounts Payable', deferred_liabilities: 'Deferred Liabilities',
+  debt: 'Debt', deferred_revenue: 'Deferred Revenue', mortgages_loans: 'Mortgages & Loans',
+  asset_retirement_obligations: 'Asset Retirement',
+  deferred_employee_benefits: 'Employee Benefits', general_revenue_stabilization: 'Revenue Stabilization',
+  solid_waste_capital: 'Solid Waste Capital', utility_rate_stabilization: 'Utility Rate Stabilization',
+  affordable_housing: 'Affordable Housing', capital_facilities: 'Capital Facilities',
+  community_amenities: 'Community Amenities', plant_and_equipment: 'Plant & Equipment',
+  streets_capital_maintenance: 'Streets Maintenance',
+};
+
+function label(key) { return LABEL_MAP[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
+function fmt(v) { if (v == null) return '—'; if (Math.abs(v) >= 1000000) return '$' + (v/1000000).toFixed(1) + 'B'; if (Math.abs(v) >= 1000) return '$' + (v/1000).toFixed(0) + 'M'; return '$' + v.toFixed(0) + 'K'; }
+function fmtNum(v) { if (v == null) return '—'; return v.toLocaleString('en-CA', {maximumFractionDigits: 0}); }
+function pctChange(curr, prev) { if (!curr || !prev) return null; return ((curr - prev) / Math.abs(prev) * 100); }
+
+function getValues(metric, years) { return years.map(y => metric[y] ?? null); }
+function sumCategory(section, years) {
+  return years.map(y => {
+    let sum = 0; let valid = false;
+    for (const [k, vals] of Object.entries(section)) {
+      if (k === 'annual_surplus') continue;
+      if (vals[y] != null) { sum += vals[y]; valid = true; }
+    }
+    return valid ? sum : null;
+  });
+}
+
+const defaults = {
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#9ca3af' }, grid: { color: '#2a2d3a' } },
+    y: { ticks: { color: '#9ca3af', callback: v => fmt(v) }, grid: { color: '#2a2d3a' } }
+  }
+};
+
+function lineChart(id, labels, datasets) {
+  return new Chart(document.getElementById(id), {
+    type: 'line', data: { labels, datasets },
+    options: { ...defaults, interaction: { mode: 'index', intersect: false },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) } } } }
+  });
+}
+
+function barChart(id, labels, datasets, stacked = false) {
+  const opts = JSON.parse(JSON.stringify(defaults));
+  if (stacked) { opts.scales.x.stacked = true; opts.scales.y.stacked = true; }
+  opts.plugins = { ...defaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) } } };
+  return new Chart(document.getElementById(id), { type: 'bar', data: { labels, datasets }, options: opts });
+}
+
+function pieChart(id, labels, data, colors) {
+  return new Chart(document.getElementById(id), {
+    type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, plugins: {
+      legend: { position: 'right', labels: { color: '#9ca3af', font: { size: 11 }, padding: 8 } },
+      tooltip: { callbacks: { label: ctx => ctx.label + ': ' + fmt(ctx.parsed) + ' (' + ((ctx.parsed / ctx.dataset.data.reduce((a,b)=>a+b,0)) * 100).toFixed(1) + '%)' } },
+      datalabels: {
+        display: ctx => {
+          const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+          return ctx.dataset.data[ctx.dataIndex] / total > 0.06;
+        },
+        color: '#fff', font: { size: 11, weight: 'bold' },
+        formatter: (val, ctx) => {
+          const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+          return (val / total * 100).toFixed(0) + '%';
+        }
+      }
+    } }
+  });
+}
+
+function makeDataset(label, data, color, fill = false) {
+  return { label, data, borderColor: color, backgroundColor: fill ? color + '33' : color, fill, tension: 0.3, pointRadius: 3, borderWidth: 2 };
+}
+
+// ─── Navigation ───
+document.getElementById('nav').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + e.target.dataset.section).classList.add('active');
+});
+
+// ─── Build Dashboard ───
+const years = DATA.years;
+const rev = DATA.revenues;
+const expD = DATA.expenses_by_dept;
+const expO = DATA.expenses_by_object;
+const forecastYears = new Set(DATA.forecast_years || []);
+const yearLabels = years.map(y => forecastYears.has(y) ? y + '*' : y);
+
+// Helper: create bar colors with transparency for forecast years
+function barColorsForYears(baseColor, yrs) {
+  return yrs.map(y => forecastYears.has(y) ? baseColor + '88' : baseColor);
+}
+// Helper: create border dash pattern for forecast segment in line charts
+function makeForecastDataset(lbl, data, color, fill = false) {
+  // Split into actual and forecast segments
+  const ds = makeDataset(lbl, data, color, fill);
+  // We'll use a plugin approach instead - just mark the dataset
+  return ds;
+}
+
+// KPIs - use latest actual year and show budget year separately
+const latestYear = years[years.length - 1];
+const latestActual = years.filter(y => !forecastYears.has(y)).pop() || latestYear;
+const prevActual = years.filter(y => !forecastYears.has(y) && y !== latestActual).pop() || years[years.length - 3];
+const prevYear = years[years.length - 2];
+const totalRevLatest = sumCategory(rev, [latestActual])[0];
+const totalRevPrev = sumCategory(rev, [prevActual])[0];
+const totalExpLatest = sumCategory(expD, [latestActual])[0];
+const surplusLatest = rev.annual_surplus?.[latestActual];
+const surplusPrev = rev.annual_surplus?.[prevActual];
+const pop = DATA.population?.population?.[latestActual];
+const popPrev = DATA.population?.population?.[prevActual];
+const accSurplus = DATA.net_position?.accumulated_surplus?.[latestActual];
+
+// Budget year KPIs
+const budgetYear = '2026';
+const totalRevBudget = sumCategory(rev, [budgetYear])[0];
+const totalExpBudget = sumCategory(expD, [budgetYear])[0];
+
+const kpis = [
+  { label: `Total Revenue (${latestActual})`, value: fmt(totalRevLatest), change: pctChange(totalRevLatest, totalRevPrev) },
+  { label: `Total Expenses (${latestActual})`, value: fmt(totalExpLatest), change: null },
+  { label: `Annual Surplus (${latestActual})`, value: fmt(surplusLatest), change: pctChange(surplusLatest, surplusPrev) },
+  { label: `2026 Budget Revenue`, value: fmt(totalRevBudget), change: null },
+  { label: `Population (${latestActual})`, value: pop ? fmtNum(pop) : '—', change: pctChange(pop, popPrev) },
+  { label: `Accumulated Surplus`, value: fmt(accSurplus), change: null },
+];
+
+const kpiHTML = kpis.map(k => {
+  const changeStr = k.change != null ? `<div class="change ${k.change >= 0 ? 'up' : 'down'}">${k.change >= 0 ? '+' : ''}${k.change.toFixed(1)}% YoY</div>` : '';
+  return `<div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div>${changeStr}</div>`;
+}).join('');
+document.getElementById('kpis').innerHTML = kpiHTML;
+
+// OVERVIEW CHARTS
+const totalRev = sumCategory(rev, years);
+const totalExp = sumCategory(expD, years);
+
+// Revenue vs Expenses with COVID + forecast annotations
+const covidIdx = years.indexOf('2020');
+const forecastStartIdx = years.findIndex(y => forecastYears.has(y));
+new Chart(document.getElementById('chart-rev-exp'), {
+  type: 'line',
+  data: { labels: yearLabels, datasets: [
+    makeDataset('Total Revenue', totalRev, '#10b981', true),
+    makeDataset('Total Expenses', totalExp, '#ef4444', true),
+  ] },
+  options: { ...defaults, interaction: { mode: 'index', intersect: false },
+    plugins: { ...defaults.plugins,
+      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) } },
+      datalabels: { display: false },
+      annotation: { annotations: {
+        ...(covidIdx >= 0 ? { covid: {
+          type: 'line', xMin: covidIdx, xMax: covidIdx, borderColor: '#f59e0b88', borderWidth: 2, borderDash: [6, 3],
+          label: { display: true, content: 'COVID-19', position: 'start', backgroundColor: '#f59e0b33', color: '#f59e0b', font: { size: 10 } }
+        }} : {}),
+        ...(forecastStartIdx >= 0 ? { forecast: {
+          type: 'box', xMin: forecastStartIdx - 0.5, xMax: years.length - 0.5, backgroundColor: 'rgba(245, 158, 11, 0.05)', borderColor: '#f59e0b44', borderWidth: 1,
+          label: { display: true, content: 'Budget / Forecast', position: { x: 'center', y: 'start' }, color: '#f59e0b', font: { size: 10 }, backgroundColor: 'transparent' }
+        }} : {})
+      } }
+    }
+  }
+});
+
+const surplusData = getValues(rev.annual_surplus || {}, years);
+barChart('chart-surplus', yearLabels, [{ label: 'Annual Surplus', data: surplusData,
+  backgroundColor: surplusData.map((v, i) => {
+    const base = v >= 0 ? '#10b981' : '#ef4444';
+    return forecastYears.has(years[i]) ? base + '88' : base;
+  }), borderRadius: 4,
+  borderWidth: years.map(y => forecastYears.has(y) ? 2 : 0),
+  borderColor: surplusData.map((v, i) => forecastYears.has(years[i]) ? (v >= 0 ? '#10b981' : '#ef4444') : 'transparent'),
+  borderDash: [4, 4],
+}]);
+
+// Revenue pie (latest year, excluding annual_surplus)
+const revKeys = Object.keys(rev).filter(k => k !== 'annual_surplus');
+const revPieData = revKeys.map(k => rev[k]?.[latestYear] ?? 0).filter(v => v > 0);
+const revPieLabels = revKeys.filter((k, i) => (rev[k]?.[latestYear] ?? 0) > 0).map(label);
+pieChart('chart-rev-pie', revPieLabels, revPieData, COLORS);
+
+// Expense pie (latest actual year - not forecast)
+const latestActualYear = years.filter(y => !forecastYears.has(y)).pop() || latestYear;
+const expKeys = Object.keys(expD);
+const expPieData = expKeys.map(k => expD[k]?.[latestActualYear] ?? 0).filter(v => v > 0);
+const expPieLabels = expKeys.filter((k, i) => (expD[k]?.[latestActualYear] ?? 0) > 0).map(label);
+pieChart('chart-exp-pie', expPieLabels, expPieData, COLORS);
+
+// REVENUE SECTION
+const revStackKeys = revKeys.filter(k => k !== 'gain_loss_real_property');
+barChart('chart-rev-stack', yearLabels, revStackKeys.map((k, i) => ({
+  label: label(k), data: getValues(rev[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+lineChart('chart-prop-tax', yearLabels, [makeDataset('Property Taxes', getValues(rev.property_taxes || {}, years), '#3b82f6', true)]);
+lineChart('chart-util-fees', yearLabels, [makeDataset('Utility Fees', getValues(rev.utility_fees || {}, years), '#8b5cf6', true)]);
+lineChart('chart-parking', yearLabels, [makeDataset('Parking', getValues(rev.parking || {}, years), '#10b981', true)]);
+lineChart('chart-dev-contrib', yearLabels, [makeDataset('Developer Contributions', getValues(rev.developer_contributions || {}, years), '#f59e0b', true)]);
+lineChart('chart-gov-transfers', yearLabels, [makeDataset('Gov Transfers', getValues(rev.government_transfers || {}, years), '#ec4899', true)]);
+lineChart('chart-invest-income', yearLabels, [makeDataset('Investment Income', getValues(rev.investment_income || {}, years), '#06b6d4', true)]);
+
+// EXPENSES SECTION
+barChart('chart-exp-stack', yearLabels, expKeys.map((k, i) => ({
+  label: label(k), data: getValues(expD[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+lineChart('chart-police', yearLabels, [makeDataset('Police', getValues(expD.police_protection || {}, years), '#ef4444', true)]);
+lineChart('chart-fire', yearLabels, [makeDataset('Fire', getValues(expD.fire_protection || {}, years), '#f59e0b', true)]);
+lineChart('chart-engineering', yearLabels, [makeDataset('Engineering', getValues(expD.engineering || {}, years), '#3b82f6', true)]);
+lineChart('chart-parks', yearLabels, [makeDataset('Parks & Rec', getValues(expD.parks_recreation || {}, years), '#10b981', true)]);
+
+// Expenses by object
+const objKeys = Object.keys(expO);
+barChart('chart-exp-obj', yearLabels, objKeys.map((k, i) => ({
+  label: label(k), data: getValues(expO[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+// BUDGET VS ACTUAL
+const bvaYear = Object.keys(DATA.budget_vs_actual || {}).sort().pop() || '2024';
+const bva = DATA.budget_vs_actual?.[bvaYear] || {};
+document.getElementById('bva-rev-title').textContent = `Budget vs Actual Revenue (${bvaYear})`;
+document.getElementById('bva-exp-title').textContent = `Budget vs Actual Expenses by Department (${bvaYear})`;
+if (bva.revenues) {
+  const bvaRevKeys = Object.keys(bva.revenues);
+  const bvaRevLabels = bvaRevKeys.map(label);
+  barChart('chart-bva-rev', bvaRevLabels, [
+    { label: 'Budget', data: bvaRevKeys.map(k => bva.revenues[k]?.budget ?? 0), backgroundColor: '#3b82f6', borderRadius: 4 },
+    { label: 'Actual', data: bvaRevKeys.map(k => bva.revenues[k]?.actual ?? 0), backgroundColor: '#10b981', borderRadius: 4 },
+  ]);
+}
+if (bva.expenses) {
+  const bvaExpKeys = Object.keys(bva.expenses).filter(k => k !== 'annual_surplus');
+  const bvaExpLabels = bvaExpKeys.map(label);
+  barChart('chart-bva-exp', bvaExpLabels, [
+    { label: 'Budget', data: bvaExpKeys.map(k => bva.expenses[k]?.budget ?? 0), backgroundColor: '#8b5cf6', borderRadius: 4 },
+    { label: 'Actual', data: bvaExpKeys.map(k => bva.expenses[k]?.actual ?? 0), backgroundColor: '#f59e0b', borderRadius: 4 },
+  ]);
+}
+
+// BALANCE SHEET
+const np = DATA.net_position || {};
+lineChart('chart-acc-surplus', yearLabels, [makeDataset('Accumulated Surplus', getValues(np.accumulated_surplus || {}, years), '#3b82f6', true)]);
+lineChart('chart-tca', yearLabels, [makeDataset('Tangible Capital Assets', getValues(np.tangible_capital_assets || {}, years), '#8b5cf6', true)]);
+lineChart('chart-nfa', yearLabels, [makeDataset('Net Financial Assets', getValues(np.net_financial_assets || {}, years), '#10b981', true)]);
+
+const fa = DATA.financial_assets || {};
+const faKeys = Object.keys(fa);
+barChart('chart-fin-assets', yearLabels, faKeys.map((k, i) => ({
+  label: label(k), data: getValues(fa[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+const li = DATA.liabilities || {};
+const liKeys = Object.keys(li);
+barChart('chart-liabilities', yearLabels, liKeys.map((k, i) => ({
+  label: label(k), data: getValues(li[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+const ca = DATA.capital_additions?.total_capital_additions || {};
+barChart('chart-cap-add', yearLabels, [{ label: 'Capital Additions', data: getValues(ca, years), backgroundColor: '#3b82f6', borderRadius: 4 }]);
+
+// DEBT & RESERVES
+const ltd = DATA.long_term_debt || {};
+lineChart('chart-deb-debt', yearLabels, [makeDataset('Debenture Debt', getValues(ltd.debenture_debt_outstanding || {}, years), '#ef4444', true)]);
+lineChart('chart-net-ext-debt', yearLabels, [makeDataset('Net Externally Held', getValues(ltd.net_externally_held_debt || {}, years), '#f59e0b', true)]);
+lineChart('chart-debt-pc', yearLabels, [
+  makeDataset('Gross Debt/Capita', getValues(ltd.gross_debt_per_capita || {}, years), '#ef4444'),
+  makeDataset('Net Debt/Capita', getValues(ltd.net_debt_per_capita || {}, years), '#3b82f6'),
+]);
+
+const popData = DATA.population?.population || {};
+barChart('chart-pop', yearLabels, [{ label: 'Population', data: getValues(popData, years), backgroundColor: '#8b5cf6', borderRadius: 4 }]);
+
+// Reserves
+const res = DATA.reserves || {};
+const resKeys = Object.keys(res).filter(k => !k.startsWith('total'));
+barChart('chart-reserves', yearLabels, resKeys.map((k, i) => ({
+  label: label(k), data: getValues(res[k] || {}, years),
+  backgroundColor: COLORS[i % COLORS.length], borderRadius: 2
+})), true);
+
+// TAXATION
+const tax = DATA.taxation || {};
+
+// Tax rate charts need custom y-axis (values are per $1,000 of assessed value, not $000s)
+function rateChart(id, labels, datasets) {
+  return new Chart(document.getElementById(id), {
+    type: 'line', data: { labels, datasets },
+    options: { responsive: true, maintainAspectRatio: true, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y.toFixed(2) } } },
+      scales: {
+        x: { ticks: { color: '#9ca3af' }, grid: { color: '#2a2d3a' } },
+        y: { ticks: { color: '#9ca3af', callback: v => '$' + v.toFixed(1) }, grid: { color: '#2a2d3a' } }
+      }
+    }
+  });
+}
+
+rateChart('chart-res-rate', yearLabels, [
+  makeDataset('Municipal Rate', getValues(tax.residential_municipal_rate || {}, years), '#3b82f6'),
+  makeDataset('Total Rate', getValues(tax.residential_total_rate || {}, years), '#10b981'),
+]);
+rateChart('chart-biz-rate', yearLabels, [makeDataset('Total Business Rate', getValues(tax.business_total_rate || {}, years), '#ef4444')]);
+
+// Assessment chart (values are full dollar amounts from the extraction, shown in $B)
+const assessData = getValues(tax.rateable_property_assessment || {}, years);
+new Chart(document.getElementById('chart-assessment'), {
+  type: 'bar', data: { labels: yearLabels, datasets: [{ label: 'Assessment', data: assessData, backgroundColor: '#3b82f6', borderRadius: 4 }] },
+  options: { ...defaults, plugins: { ...defaults.plugins, tooltip: { callbacks: {
+    label: ctx => '$' + (ctx.parsed.y / 1000000).toFixed(0) + 'B'
+  } } }, scales: { ...defaults.scales, y: { ...defaults.scales.y, ticks: { color: '#9ca3af', callback: v => '$' + (v/1000000).toFixed(0) + 'B' } } } }
+});
+
+// Business share chart needs % y-axis
+new Chart(document.getElementById('chart-biz-share'), {
+  type: 'line', data: { labels: yearLabels, datasets: [makeDataset('Business %', getValues(tax.revenue_pct_business || {}, years), '#f59e0b')] },
+  options: { responsive: true, maintainAspectRatio: true, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + '%' } } },
+    scales: {
+      x: { ticks: { color: '#9ca3af' }, grid: { color: '#2a2d3a' } },
+      y: { ticks: { color: '#9ca3af', callback: v => v.toFixed(0) + '%' }, grid: { color: '#2a2d3a' } }
+    }
+  }
+});
+
+// DATA TABLES
+function buildTable(section, keys, yrs) {
+  let html = '<table><thead><tr><th>Category</th>';
+  yrs.forEach(y => {
+    const isForecast = forecastYears.has(y);
+    html += `<th style="${isForecast ? 'color:#f59e0b;font-style:italic' : ''}">${y}${isForecast ? '*' : ''}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  keys.forEach(k => {
+    const vals = section[k] || {};
+    html += `<tr><td>${label(k)}</td>`;
+    yrs.forEach(y => {
+      const isForecast = forecastYears.has(y);
+      html += `<td style="${isForecast ? 'color:#f59e0b' : ''}">${vals[y] != null ? fmtNum(vals[y]) : '—'}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  html += forecastYears.size > 0 ? '<p style="color:#f59e0b;font-size:0.75rem;margin-top:0.5rem">* Budget/forecast from 2026 Budget document (operating budget basis, not financial statement basis)</p>' : '';
+  return html;
+}
+
+document.getElementById('table-revenue').innerHTML = buildTable(rev, revKeys, years);
+document.getElementById('table-expenses').innerHTML = buildTable(expD, expKeys, years);
+document.getElementById('table-position').innerHTML = buildTable(np, Object.keys(np), years);
+
+// ─── CAPITAL PLAN ───
+if (typeof CAPITAL_DATA !== 'undefined') {
+  const cp = CAPITAL_DATA.latest_plan?.by_category || {};
+  const cpCats = Object.keys(cp).sort((a, b) => (cp[b].revised_plan || 0) - (cp[a].revised_plan || 0));
+  const capUnit = CAPITAL_DATA.metadata?.amounts_unit || 'CAD dollars';
+  const isThousands = capUnit.includes('000');
+
+  function fmtCap(v) {
+    if (v == null) return '—';
+    // Capital data is in actual dollars, not thousands
+    const abs = Math.abs(v);
+    if (abs >= 1e9) return '$' + (v / 1e9).toFixed(1) + 'B';
+    if (abs >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+    if (abs >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+    return '$' + v.toFixed(0);
+  }
+
+  // KPIs
+  const totalRevisedPlan = cpCats.reduce((s, k) => s + (cp[k].revised_plan || 0), 0);
+  const totalOriginalPlan = cpCats.reduce((s, k) => s + (cp[k].original_plan || 0), 0);
+  const total2025Budget = cpCats.reduce((s, k) => s + (cp[k].budget_2025 || 0), 0);
+  const planChange = totalOriginalPlan ? ((totalRevisedPlan - totalOriginalPlan) / totalOriginalPlan * 100) : 0;
+
+  const capKpis = [
+    { label: '2023-2026 Revised Capital Plan', value: fmtCap(totalRevisedPlan), change: planChange },
+    { label: '2023-2026 Original Plan', value: fmtCap(totalOriginalPlan), change: null },
+    { label: '2025 Budget Allocation', value: fmtCap(total2025Budget), change: null },
+    { label: 'Service Categories', value: cpCats.length.toString(), change: null },
+    { label: 'Total Projects', value: (CAPITAL_DATA.projects?.length || 0).toString(), change: null },
+  ];
+  document.getElementById('capital-kpis').innerHTML = capKpis.map(k => {
+    const changeStr = k.change != null ? `<div class="change ${k.change >= 0 ? 'up' : 'down'}">${k.change >= 0 ? '+' : ''}${k.change.toFixed(1)}% from original</div>` : '';
+    return `<div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div>${changeStr}</div>`;
+  }).join('');
+
+  // Pie chart: revised plan by category
+  pieChart('chart-cap-plan-cat', cpCats, cpCats.map(k => cp[k].revised_plan || 0), COLORS);
+
+  // Bar chart: original vs revised
+  const capBarOpts = JSON.parse(JSON.stringify(defaults));
+  capBarOpts.indexAxis = 'y';
+  capBarOpts.plugins = { ...defaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtCap(ctx.parsed.x) } } };
+  capBarOpts.scales = {
+    x: { ticks: { color: '#9ca3af', callback: v => fmtCap(v) }, grid: { color: '#2a2d3a' } },
+    y: { ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { color: '#2a2d3a' } }
+  };
+  new Chart(document.getElementById('chart-cap-orig-rev'), {
+    type: 'bar',
+    data: {
+      labels: cpCats,
+      datasets: [
+        { label: 'Original Plan', data: cpCats.map(k => cp[k].original_plan || 0), backgroundColor: '#3b82f6', borderRadius: 3 },
+        { label: 'Revised Plan', data: cpCats.map(k => cp[k].revised_plan || 0), backgroundColor: '#10b981', borderRadius: 3 },
+      ]
+    },
+    options: capBarOpts
+  });
+
+  // Stacked bar: annual allocations by category
+  const allocYears = ['2023', '2024', '2025', '2026'];
+  const allocFields = ['approved_2023', 'approved_2024', 'budget_2025', 'forecast_2026'];
+  barChart('chart-cap-annual-alloc', allocYears.map(y => y + (y === '2026' ? ' (forecast)' : '')),
+    cpCats.map((cat, i) => ({
+      label: cat,
+      data: allocFields.map(f => cp[cat]?.[f] || 0),
+      backgroundColor: COLORS[i % COLORS.length],
+      borderRadius: 2,
+    })), true);
+
+  // Capital expenditure by year
+  const capExp = CAPITAL_DATA.annual_expenditure || {};
+  const capExpYears = Object.keys(capExp).sort();
+  const allCapCats = new Set();
+  capExpYears.forEach(y => Object.keys(capExp[y]).forEach(c => allCapCats.add(c)));
+  const capExpCats = [...allCapCats].sort();
+
+  const capExpOpts = JSON.parse(JSON.stringify(defaults));
+  capExpOpts.scales.x.stacked = true;
+  capExpOpts.scales.y.stacked = true;
+  capExpOpts.scales.y.ticks = { color: '#9ca3af', callback: v => fmtCap(v) };
+  capExpOpts.plugins = { ...defaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtCap(ctx.parsed.y) } } };
+  new Chart(document.getElementById('chart-cap-expenditure'), {
+    type: 'bar',
+    data: {
+      labels: capExpYears,
+      datasets: capExpCats.map((cat, i) => ({
+        label: cat,
+        data: capExpYears.map(y => capExp[y]?.[cat] || 0),
+        backgroundColor: COLORS[i % COLORS.length],
+        borderRadius: 2,
+      }))
+    },
+    options: capExpOpts
+  });
+
+  // Projects table (top-level, sorted by revised plan descending)
+  const projects = (CAPITAL_DATA.projects || [])
+    .filter(p => p.revised_plan > 0)
+    .sort((a, b) => b.revised_plan - a.revised_plan);
+
+  let projHtml = '<table><thead><tr><th>Category</th><th>Subcategory</th><th>Project</th><th>Original Plan</th><th>Revised Plan</th><th>2023</th><th>2024</th><th>2025</th><th>2026 (F)</th></tr></thead><tbody>';
+  projects.slice(0, 100).forEach(p => {
+    projHtml += `<tr><td>${p.category}</td><td>${p.subcategory}</td><td>${p.project || p.detail || '—'}</td>`;
+    projHtml += `<td>${fmtCap(p.original_plan)}</td><td>${fmtCap(p.revised_plan)}</td>`;
+    projHtml += `<td>${fmtCap(p.approved_2023)}</td><td>${fmtCap(p.approved_2024)}</td>`;
+    projHtml += `<td>${fmtCap(p.budget_2025)}</td><td>${fmtCap(p.forecast_2026)}</td></tr>`;
+  });
+  projHtml += '</tbody></table>';
+  if (projects.length > 100) projHtml += `<p style="color:var(--muted);margin-top:0.5rem;font-size:0.8rem">Showing top 100 of ${projects.length} projects</p>`;
+  document.getElementById('table-capital-projects').innerHTML = projHtml;
+}
+</script>
+
+</body>
+</html>
