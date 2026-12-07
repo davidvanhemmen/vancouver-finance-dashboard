@@ -135,50 +135,55 @@ def build_consolidated():
         if cf.get("annual_surplus") and cf["annual_surplus"] > 1000:
             cash_flow[str(report_year)] = cf
 
-    # ─── 2026 Budget forecast data ───
-    # From 2026 Budget document, page 9 (Operating Budget, $ millions)
-    # and page 19 (Consolidated Budget on financial statement basis)
-    # Convert to $000s by multiplying by 1000
+    # ─── Budget forecast data ───
+    # 2026: From 2026 Budget document, page 9 (Operating Budget, $ millions)
+    #        and page 19 (Consolidated Budget on financial statement basis)
+    # 2027: From Proposed 2027 Budget document, pages 56-63 (Operating Budget tables)
+    # All amounts already in $000s as reported in the budget tables
     # These are BUDGET figures (forecasts), not actuals
     # NOTE: 2025 actuals are now sourced from the 2025 AFR (audited by KPMG, signed March 20, 2026)
     # and are injected by the AFR JSON extracts, not from these budget hardcodes.
 
-    # Revenue line items from page 9 ($ millions -> $000s)
-    # 2026 = approved budget only (2025 actuals come from AFR JSON)
+    # Revenue line items ($000s)
     budget_revenues = {
-        "property_taxes":            {"2026": 1333300},
-        "utility_fees":              {"2026": 502100},
-        "program_fees":              {"2026": 101100},
-        "license_development_fees":  {"2026": 143000},
-        "parking":                   {"2026": 92100},
-        "cost_recoveries_donations": {"2026": 57500},
-        "government_transfers":      {"2026": 41100},
-        "investment_income":         {"2026": 40500},
-        "rental_lease_other":        {"2026": 44900},
-        "bylaw_fines":               {"2026": 36900},
+        "property_taxes":            {"2026": 1333300, "2027": 1447098},
+        "utility_fees":              {"2026": 502100,  "2027": 546031},
+        "program_fees":              {"2026": 101100,  "2027": 94494},
+        "license_development_fees":  {"2026": 143000,  "2027": 145551},
+        "parking":                   {"2026": 92100,   "2027": 102380},
+        "cost_recoveries_donations": {"2026": 57500,   "2027": 59653},
+        "government_transfers":      {"2026": 41100,   "2027": 42749},
+        "investment_income":         {"2026": 40500,   "2027": 51222},
+        "rental_lease_other":        {"2026": 44900,   "2027": 48357},
+        "bylaw_fines":               {"2026": 36900,   "2027": 33080},
     }
 
-    # Expense line items from page 9 ($ millions -> $000s)
+    # Expense line items ($000s)
     # Map budget categories to AFR department categories
     budget_expenses = {
-        "utilities":              {"2026": 572200},
-        "engineering":            {"2026": 141800},
-        "police_protection":      {"2026": 525300},
-        "fire_protection":        {"2026": 215000},
-        "parks_recreation":       {"2026": 192000},
-        "library":                {"2026": 69800},
-        # Arts, Culture & Community: sum of Britannia (6.5), Civic Theatres (16.4),
-        # Arts Culture & Community Services (44.4), Grants (32.7)
-        "arts_culture_community": {"2026": 100000},
-        # Planning & Development: Planning (34.9) + Dev/Buildings/Licensing (52.5)
-        "planning_development":   {"2026": 87400},
-        # General Government: Mayor/Council (4.1) + Auditor (2.5) + Corporate Support (151.5) +
-        # General Government (126.2)
-        "general_government":     {"2026": 284300},
+        "utilities":              {"2026": 572200,  "2027": 617908},
+        # 2026 Engineering: Public Works only (restated); 2027: Total Engineering incl. Public Works
+        "engineering":            {"2026": 141800,  "2027": 772277},
+        "police_protection":      {"2026": 525300,  "2027": 550481},
+        "fire_protection":        {"2026": 215000,  "2027": 233154},
+        "parks_recreation":       {"2026": 192000,  "2027": 202882},
+        "library":                {"2026": 69800,   "2027": 72013},
+        # Arts, Culture & Community:
+        # 2026 sum: Britannia (6.5) + Civic Theatres (16.4) + ACCS (44.4) + Grants (32.7)
+        # 2027 sum: Britannia (6,669) + Civic Theatres (17,211) + Community Services (46,005) + Grants (32,622)
+        "arts_culture_community": {"2026": 100000,  "2027": 102507},
+        # Planning & Development:
+        # 2026: Planning (34.9) + Dev/Buildings/Licensing (52.5)
+        # 2027: Planning Urban Design & Sustainability (36,198) + Dev Buildings Licensing (54,655)
+        "planning_development":   {"2026": 87400,   "2027": 90853},
+        # General Government: Mayor/Council + Auditor + Corporate Support + General Government
+        "general_government":     {"2026": 284300,  "2027": 129041},
     }
 
-    # From page 19: financial statement basis ($ millions -> $000s)
-    # Annual surplus = Excess Revenues over Expenditures
+    # Annual surplus on financial statement basis
+    # 2026: from Consolidated Budget page 19 of 2026 Budget document ($000s)
+    # 2027: Proposed 2027 Operating Budget is balanced (Net Operating Budget = 0)
+    #       No PSAS-basis consolidated surplus figure available from operating budget tables
     budget_surplus = {"2026": 314000}
 
     # Inject budget forecasts into revenues
@@ -188,14 +193,14 @@ def build_consolidated():
             revenues_prov[key] = {}
         for yr, val in yr_vals.items():
             revenues[key][yr] = val
-            revenues_prov[key][yr] = "2026-budget"
+            revenues_prov[key][yr] = f"{yr}-budget"
     # Add annual surplus from budget
     if "annual_surplus" not in revenues:
         revenues["annual_surplus"] = {}
         revenues_prov["annual_surplus"] = {}
     for yr, val in budget_surplus.items():
         revenues["annual_surplus"][yr] = val
-        revenues_prov["annual_surplus"][yr] = "2026-budget"
+        revenues_prov["annual_surplus"][yr] = f"{yr}-budget"
 
     # Inject budget forecasts into expenses
     for key, yr_vals in budget_expenses.items():
@@ -204,10 +209,10 @@ def build_consolidated():
             expenses_by_dept_prov[key] = {}
         for yr, val in yr_vals.items():
             expenses_by_dept[key][yr] = val
-            expenses_by_dept_prov[key][yr] = "2026-budget"
+            expenses_by_dept_prov[key][yr] = f"{yr}-budget"
 
     # Mark which years are budget/forecast (2025 is now actuals from AFR)
-    forecast_years = ["2026"]
+    forecast_years = ["2026", "2027"]
 
     # Get all years across all data
     all_years = set()
@@ -243,7 +248,7 @@ def build_consolidated():
         "forecast_years": forecast_years,
         "metadata": {
             "unit": "CAD thousands ($000s)",
-            "source": "City of Vancouver Annual Financial Reports & 2026 Budget",
+            "source": "City of Vancouver Annual Financial Reports, 2026 Budget & Proposed 2027 Budget",
             "years_covered": f"{all_years[0]}-{all_years[-1]}" if all_years else "N/A",
             "notes": [
                 "Five-year review data is unaudited",
@@ -251,7 +256,8 @@ def build_consolidated():
                 "Tax rates are per $1,000 of assessed value",
                 "Population figures are estimates",
                 "2025 revenue/expense figures are audited actuals from the 2025 AFR (KPMG, signed March 20, 2026)",
-                "2026 revenue/expense figures are from the 2026 Budget (forecast/budget, not actuals)"
+                "2026 revenue/expense figures are from the 2026 Budget (forecast/budget, not actuals)",
+                "2027 revenue/expense figures are from the Proposed 2027 Budget (forecast/budget, not actuals)"
             ]
         }
     }

@@ -1,6 +1,7 @@
 // Auto-generated from City of Vancouver Annual Financial Reports
 // 2025 data: audited actuals from 2025 AFR (KPMG, signed March 20, 2026)
 // 2026 data: budget forecast from 2026 Budget document
+// 2027 data: budget forecast from Proposed 2027 Budget document
 // All dollar amounts in CAD thousands ($000s) unless noted
 const DATA = {
   "years": [
@@ -19,7 +20,8 @@ const DATA = {
     "2023",
     "2024",
     "2025",
-    "2026"
+    "2026",
+    "2027"
   ],
   "revenues": {
     "property_taxes": {
@@ -38,7 +40,8 @@ const DATA = {
       "2023": 1183722,
       "2024": 1271706,
       "2025": 1414457,
-      "2026": 1333300
+      "2026": 1333300,
+      "2027": 1447098
     },
     "utility_fees": {
       "2015": 231211,
@@ -56,7 +59,8 @@ const DATA = {
       "2023": 384044,
       "2024": 425996,
       "2025": 498777,
-      "2026": 502100
+      "2026": 502100,
+      "2027": 546031
     },
     "program_fees": {
       "2015": 107378,
@@ -74,7 +78,8 @@ const DATA = {
       "2023": 145026,
       "2024": 155024,
       "2025": 157226,
-      "2026": 101100
+      "2026": 101100,
+      "2027": 94494
     },
     "license_development_fees": {
       "2015": 65490,
@@ -92,7 +97,8 @@ const DATA = {
       "2023": 118779,
       "2024": 131881,
       "2025": 146196,
-      "2026": 143000
+      "2026": 143000,
+      "2027": 145551
     },
     "parking": {
       "2015": 83981,
@@ -110,7 +116,8 @@ const DATA = {
       "2023": 98643,
       "2024": 106585,
       "2025": 111976,
-      "2026": 92100
+      "2026": 92100,
+      "2027": 102380
     },
     "cost_recoveries_donations": {
       "2015": 103549,
@@ -128,7 +135,8 @@ const DATA = {
       "2023": 104840,
       "2024": 144495,
       "2025": 147654,
-      "2026": 57500
+      "2026": 57500,
+      "2027": 59653
     },
     "government_transfers": {
       "2015": 23798,
@@ -146,7 +154,8 @@ const DATA = {
       "2023": 185552,
       "2024": 143862,
       "2025": 115764,
-      "2026": 41100
+      "2026": 41100,
+      "2027": 42749
     },
     "investment_income": {
       "2015": 28795,
@@ -164,7 +173,8 @@ const DATA = {
       "2023": 145301,
       "2024": 172468,
       "2025": 157708,
-      "2026": 40500
+      "2026": 40500,
+      "2027": 51222
     },
     "rental_lease_other": {
       "2015": 72945,
@@ -182,7 +192,8 @@ const DATA = {
       "2023": 78859,
       "2024": 95138,
       "2025": 101987,
-      "2026": 44900
+      "2026": 44900,
+      "2027": 48357
     },
     "bylaw_fines": {
       "2015": 17109,
@@ -200,7 +211,8 @@ const DATA = {
       "2023": 23515,
       "2024": 23437,
       "2025": 24185,
-      "2026": 36900
+      "2026": 36900,
+      "2027": 33080
     },
     "developer_contributions": {
       "2015": 124331,
@@ -263,7 +275,8 @@ const DATA = {
       "2023": 364670,
       "2024": 416446,
       "2025": 517817,
-      "2026": 572200
+      "2026": 572200,
+      "2027": 617908
     },
     "general_government": {
       "2015": 146956,
@@ -281,7 +294,8 @@ const DATA = {
       "2023": 239137,
       "2024": 298950,
       "2025": 390502,
-      "2026": 284300
+      "2026": 284300,
+      "2027": 129041
     },
     "police_protection": {
       "2015": 286134,
@@ -299,7 +313,8 @@ const DATA = {
       "2023": 430270,
       "2024": 474767,
       "2025": 520217,
-      "2026": 525300
+      "2026": 525300,
+      "2027": 550481
     },
     "fire_protection": {
       "2015": 113357,
@@ -317,7 +332,8 @@ const DATA = {
       "2023": 183026,
       "2024": 201574,
       "2025": 223093,
-      "2026": 215000
+      "2026": 215000,
+      "2027": 233154
     },
     "engineering": {
       "2015": 185863,
@@ -335,7 +351,8 @@ const DATA = {
       "2023": 236348,
       "2024": 262403,
       "2025": 249705,
-      "2026": 141800
+      "2026": 141800,
+      "2027": 772277
     },
     "planning_development": {
       "2015": 35151,
@@ -353,7 +370,8 @@ const DATA = {
       "2023": 91243,
       "2024": 92675,
       "2025": 96709,
-      "2026": 87400
+      "2026": 87400,
+      "2027": 90853
     },
     "parks_recreation": {
       "2015": 185110,
@@ -371,7 +389,8 @@ const DATA = {
       "2023": 270207,
       "2024": 292966,
       "2025": 297107,
-      "2026": 192000
+      "2026": 192000,
+      "2027": 202882
     },
     "arts_culture_community": {
       "2015": 103020,
@@ -389,7 +408,8 @@ const DATA = {
       "2023": 205071,
       "2024": 193107,
       "2025": 178302,
-      "2026": 100000
+      "2026": 100000,
+      "2027": 102507
     },
     "library": {
       "2015": 51029,
@@ -407,7 +427,8 @@ const DATA = {
       "2023": 64155,
       "2024": 70756,
       "2025": 71836,
-      "2026": 69800
+      "2026": 69800,
+      "2027": 72013
     }
   },
   "expenses_by_object": {
@@ -2199,19 +2220,21 @@ const DATA = {
     }
   },
   "forecast_years": [
-    "2026"
+    "2026",
+    "2027"
   ],
   "metadata": {
     "unit": "CAD thousands ($000s)",
-    "source": "City of Vancouver Annual Financial Reports & 2026 Budget",
-    "years_covered": "2011-2026",
+    "source": "City of Vancouver Annual Financial Reports, 2026 Budget & Proposed 2027 Budget",
+    "years_covered": "2011-2027",
     "notes": [
       "Five-year review data is unaudited",
       "Values in CAD $000s unless otherwise noted",
       "Tax rates are per $1,000 of assessed value",
       "Population figures are estimates",
       "2025 revenue/expense figures are audited actuals from the 2025 Annual Financial Report (fiscal year ended Dec 31, 2025; audited by KPMG, signed March 20, 2026)",
-      "2026 revenue/expense figures are from the 2026 Budget (forecast/budget, not actuals)"
+      "2026 revenue/expense figures are from the 2026 Budget (forecast/budget, not actuals)",
+      "2027 revenue/expense figures are from the Proposed 2027 Budget (forecast/budget, not actuals)"
     ]
   }
 };
